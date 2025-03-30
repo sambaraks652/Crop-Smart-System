@@ -1,132 +1,133 @@
-require('dotenv').config();
 const express = require('express');
-const { Pool } = require('pg');
+const sqlite3 = require('sqlite3').verbose();
+const { open } = require('sqlite');
 const bodyParser = require('body-parser');
 const cors = require('cors');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const path = require('path');
 
 const app = express();
+
+// Middleware
 app.use(cors());
 app.use(bodyParser.json());
 
-// Database connection
-const pool = new Pool({
-  user: process.env.DB_USER,
-  host: process.env.DB_HOST,
-  database: process.env.DB_NAME,
-  password: process.env.DB_PASSWORD.toString(), // Force string conversion
-  port: process.env.DB_PORT,
-});
+// Serve static files from public directory
+app.use(express.static(path.join(__dirname, 'public')));
 
-// Test DB connection
-pool.query('SELECT NOW()', (err, res) => {
-  if (err) console.error('DB connection error:', err);
-  else console.log('DB connected at:', res.rows[0].now);
-});
-
-//MIDDLEWARE HERE =====
-const authenticate = (req, res, next) => {
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  
-  if (!token) {
-    return res.status(401).json({ error: "Access denied. Token required" });
-  }
-
+// Database setup
+let db;
+(async () => {
   try {
-    const decoded = jwt.verify(token, process.env.SECRET_KEY);
+    db = await open({
+      filename: './database.sqlite',
+      driver: sqlite3.Database
+    });
+    
+    await db.exec(`
+      CREATE TABLE IF NOT EXISTS users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        email TEXT UNIQUE NOT NULL,
+        phone TEXT,
+        password TEXT NOT NULL
+      )
+    `);
+    console.log('Database connected and tables initialized');
+  } catch (err) {
+    console.error('Database initialization error:', err);
+  }
+})();
+
+// JWT Secret
+const SECRET_KEY = "your_fun_side_project_secret_key_123";
+
+// Authentication middleware
+const authenticate = async (req, res, next) => {
+  const token = req.headers.authorization?.replace('Bearer ', '');
+  if (!token) return res.status(401).json({ error: "Access denied. Token required" });
+  
+  try {
+    const decoded = jwt.verify(token, SECRET_KEY);
     req.user = { userId: decoded.userId };
     next();
   } catch (err) {
     res.status(401).json({ error: "Invalid or expired token" });
   }
 };
-app.use(express.static(__dirname));
 
-// Routes here =======
-app.get('/user/profile', authenticate, async (req, res) => {
+// API Routes
+app.get('/api/user/profile', authenticate, async (req, res) => {
   try {
-    const user = await pool.query(
-      'SELECT id, name, email FROM users WHERE id = $1',
-      [req.user.userId] // Accessible via middleware
+    const user = await db.get(
+      'SELECT id, name, email FROM users WHERE id = ?',
+      [req.user.userId]
     );
-    res.json(user.rows[0]);
+    res.json(user);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-// Registration endpoint
-app.post('/register', async (req, res) => {
+app.post('/api/register', async (req, res) => {
   const { name, email, phone, password } = req.body;
-  
   try {
     const hashedPassword = await bcrypt.hash(password, 10);
-    
-    const result = await pool.query(
-      `INSERT INTO users (name, email, phone, password) 
-       VALUES ($1, $2, $3, $4) 
-       RETURNING id, name, email`,
+    const result = await db.run(
+      `INSERT INTO users (name, email, phone, password) VALUES (?, ?, ?, ?)`,
       [name, email, phone, hashedPassword]
     );
     
-    // Generate token for new user (Add this part)
-    const token = jwt.sign(
-      { userId: result.rows[0].id },
-      process.env.SECRET_KEY,
-      { expiresIn: '1h' }
-    );
-    
-    res.status(201).json({
-      user: result.rows[0],
-      token // Include token in response
+    const token = jwt.sign({ userId: result.lastID }, SECRET_KEY, { expiresIn: '1h' });
+    res.status(201).json({ 
+      user: { id: result.lastID, name, email },
+      token
     });
-    
   } catch (err) {
+    if (err.message.includes('UNIQUE constraint failed')) {
+      return res.status(400).json({ error: "Email already exists" });
+    }
     res.status(500).json({ error: err.message });
   }
 });
 
-// Login endpoint
-app.post('/login', async (req, res) => {
+app.post('/api/login', async (req, res) => {
   const { email, password } = req.body;
-  
   try {
-    const user = await pool.query(
-      'SELECT * FROM users WHERE email = $1',
+    const user = await db.get(
+      'SELECT * FROM users WHERE email = ?',
       [email]
     );
     
-    if (user.rows.length === 0) {
+    if (!user) {
       return res.status(404).json({ error: "User not found" });
     }
     
-    const isValid = await bcrypt.compare(password, user.rows[0].password);
-    
+    const isValid = await bcrypt.compare(password, user.password);
     if (!isValid) {
       return res.status(401).json({ error: "Invalid password" });
     }
     
-    // JWT Token Generation (Add this part)
-    const token = jwt.sign(
-      { userId: user.rows[0].id }, 
-      process.env.SECRET_KEY, 
-      { expiresIn: '1h' }
-    );
-    
-    // Return token with user data (Remove password)
-    const { password: _, ...userData } = user.rows[0];
+    const token = jwt.sign({ userId: user.id }, SECRET_KEY, { expiresIn: '1h' });
+    const { password: _, ...userData } = user;
     res.json({ 
       message: "Login successful", 
       user: userData,
       token 
     });
-    
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-app.listen(process.env.PORT, () => {
-  console.log(`Server running on http://localhost:${process.env.PORT}`);
+// Frontend catch-all route (must be last)
+app.get('*', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+// Start server
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`Server running on http://localhost:${PORT}`);
 });
