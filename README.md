@@ -1,4 +1,8 @@
+<<<<<<< HEAD
   # CropSmart – Smart Agriculture Web Application
+=======
+# CropSmart – Smart Agriculture Web Application
+>>>>>>> 05c9a241d3550df12a4017d6d5399cbf6f18a030
 
 CropSmart is a web-based application designed to empower farmers with smart insights into crop cultivation and fertilizer recommendations. By leveraging real-time data and user inputs, CropSmart provides accurate crop analyses and tailored fertilizer suggestions to help optimize yield and promote sustainable farming practices.
 
@@ -44,6 +48,7 @@ CropSmart is built to assist users (primarily farmers) in making informed decisi
 - **Frontend:**  
   - HTML, CSS, JavaScript  
   - Responsive design principles and dynamic page interactions
+<<<<<<< HEAD
     
 - **Backend**  
 
@@ -74,6 +79,45 @@ npm start
 
 ```
 
+=======
+
+- **Backend:**  
+  - Node.js with Express for server-side operations  
+  - PostgreSQL for data storage  
+  - JWT for secure user authentication  
+  - Bcrypt for password hashing
+
+## Installation & Setup
+
+### **1. Clone the Repository**
+```sh
+git clone https://github.com/bobby-99/CropSmart.git
+cd CropSmart
+```
+
+### **2. Install Dependencies**
+Ensure you have Node.js and npm installed. Then run:
+```sh
+npm install
+```
+
+### **3. Setup Environment Variables (Easier Method)**
+
+Instead of requiring users to manually configure environment variables, we provide an `.env.example` file.  
+
+1. Copy `.env.example` to `.env`:
+   ```sh
+   cp .env.example .env
+   ```
+2. Modify `.env` only if necessary.
+
+Alternatively, you can use SQLite for local development by changing the database configuration in the `server.js` file.
+
+### **4. Run the Application**
+```sh
+npm start
+```
+>>>>>>> 05c9a241d3550df12a4017d6d5399cbf6f18a030
 Your server will start on `http://localhost:3000`. Open the project in your browser to view the application.
 
 ## Usage
