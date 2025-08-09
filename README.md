@@ -83,11 +83,6 @@ Your server will start on `http://localhost:3000`. Open the project in your brow
 
 - **User Management:**  
   Register for an account or log in using the dedicated authentication pages. This ensures that your analysis history and recommendations are stored and personalized.
-  
-
-## License
-
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
 
 ## Contact
 
