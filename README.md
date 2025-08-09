@@ -11,7 +11,6 @@ CropSmart is a web-based application designed to empower farmers with smart insi
 - [Tech Stack](#tech-stack)
 - [Installation & Setup](#installation--setup)
 - [Usage](#usage)
-- [Contributors](#contributors)
 - [License](#license)
 - [Contact](#contact)
 
@@ -58,7 +57,7 @@ CropSmart is built to assist users (primarily farmers) in making informed decisi
 
   # 1. Clone repo
   ```sh
-  git clone https://github.com/bobby-99/CropSmart.git
+  git clone https://github.com/sambaraks652/CropSmart.git
   cd CropSmart
   ```
   
@@ -84,12 +83,7 @@ Your server will start on `http://localhost:3000`. Open the project in your brow
 
 - **User Management:**  
   Register for an account or log in using the dedicated authentication pages. This ensures that your analysis history and recommendations are stored and personalized.
-
-## Contributors
-
-Special thanks to our awesome contributors who helped build this project:  
-- [Revanthchowdary05](https://github.com/Revanthchowdary05)  
-- [Saddalayogesh](https://github.com/Saddalayogesh)  
+  
 
 ## License
 
